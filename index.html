@@ -256,6 +256,19 @@
             0% { transform: translateY(0); opacity: 1; }
             100% { transform: translateY(-50px); opacity: 0; }
         }
+        
+        #soundToggle {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            background-color: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: 1px solid #fff;
+            border-radius: 5px;
+            cursor: pointer;
+            z-index: 30;
+        }
     </style>
 </head>
 <body>
@@ -291,6 +304,7 @@
                 <button id="nextLevelButton" class="button">Next Level</button>
             </div>
         </div>
+        <button id="soundToggle">🔊 Sound: ON</button>
     </div>
 
     <script>
@@ -310,6 +324,7 @@
         let freezeButton = document.getElementById('freezeButton');
         let freezePointsDisplay = document.getElementById('freezePoints');
         let killsIndicator = document.getElementById('killsIndicator');
+        let soundToggle = document.getElementById('soundToggle');
         
         let currentLevel = 1;
         let thirdPartyHealth = 100;
@@ -324,6 +339,7 @@
         let kills = 0;
         let enemiesFrozen = false;
         let freezeDuration = 0;
+        let soundEnabled = true;
         
         // Emoji enemies for different levels
         const enemyEmojis = [
@@ -338,30 +354,101 @@
             '🍹', '🍺', '🍻', '🥂', '🥃', '🍾', '🧊', '🍵', '🥤', '🧃'
         ];
         
-        // Sound effects (simulated with console.log and visual feedback)
-        function playSound(soundName) {
-            console.log(`Playing sound: ${soundName}`);
-            
-            // Visual feedback for sounds
-            let soundFeedback = document.createElement('div');
-            soundFeedback.style.position = 'absolute';
-            soundFeedback.style.bottom = '10px';
-            soundFeedback.style.left = '10px';
-            soundFeedback.style.color = '#f1c40f';
-            soundFeedback.style.fontSize = '14px';
-            soundFeedback.style.zIndex = '20';
-            soundFeedback.textContent = `♪ ${soundName}`;
-            gameArea.appendChild(soundFeedback);
-            
-            setTimeout(() => {
-                gameArea.removeChild(soundFeedback);
-            }, 1000);
+        // Sound effects using Web Audio API
+        let audioContext;
+        
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
         }
+        
+        function playSound(frequency, duration, type = 'sine', volume = 0.3) {
+            if (!soundEnabled) return;
+            
+            initAudio();
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.type = type;
+            oscillator.frequency.value = frequency;
+            gainNode.gain.value = volume;
+            
+            oscillator.start();
+            
+            // Fade out
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+            
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+        
+        // Sound effect functions
+        function playShootSound() {
+            playSound(300, 0.1, 'square', 0.2);
+        }
+        
+        function playKillSound() {
+            playSound(800, 0.2, 'sawtooth', 0.3);
+            setTimeout(() => playSound(1000, 0.1, 'sawtooth', 0.2), 100);
+        }
+        
+        function playFreezeSound() {
+            playSound(400, 0.3, 'sine', 0.4);
+            setTimeout(() => playSound(300, 0.3, 'sine', 0.4), 150);
+            setTimeout(() => playSound(200, 0.3, 'sine', 0.4), 300);
+        }
+        
+        function playLifeGainSound() {
+            playSound(523.25, 0.2, 'sine', 0.3); // C5
+            setTimeout(() => playSound(659.25, 0.2, 'sine', 0.3), 100); // E5
+            setTimeout(() => playSound(783.99, 0.3, 'sine', 0.3), 200); // G5
+        }
+        
+        function playLevelUpSound() {
+            playSound(523.25, 0.2, 'sine', 0.3); // C5
+            setTimeout(() => playSound(659.25, 0.2, 'sine', 0.3), 200); // E5
+            setTimeout(() => playSound(783.99, 0.2, 'sine', 0.3), 400); // G5
+            setTimeout(() => playSound(1046.50, 0.4, 'sine', 0.3), 600); // C6
+        }
+        
+        function playGameOverSound() {
+            playSound(300, 0.5, 'sawtooth', 0.4);
+            setTimeout(() => playSound(250, 0.5, 'sawtooth', 0.4), 300);
+            setTimeout(() => playSound(200, 0.8, 'sawtooth', 0.4), 600);
+        }
+        
+        function playZombieSpawnSound() {
+            playSound(150, 0.3, 'triangle', 0.2);
+        }
+        
+        function playThirdPartyHitSound() {
+            playSound(200, 0.3, 'sawtooth', 0.4);
+            setTimeout(() => playSound(150, 0.3, 'sawtooth', 0.4), 150);
+        }
+        
+        function playAIVoiceSound() {
+            // A sequence of beeps to simulate AI voice
+            playSound(400, 0.1, 'sine', 0.2);
+            setTimeout(() => playSound(450, 0.1, 'sine', 0.2), 100);
+            setTimeout(() => playSound(500, 0.1, 'sine', 0.2), 200);
+            setTimeout(() => playSound(450, 0.1, 'sine', 0.2), 300);
+            setTimeout(() => playSound(400, 0.2, 'sine', 0.2), 400);
+        }
+        
+        // Toggle sound
+        soundToggle.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundToggle.textContent = soundEnabled ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+        });
         
         // AI verbal feedback
         function aiVerbalFeedback(message) {
             gameMessage.textContent = message;
-            playSound("AI Voice");
+            playAIVoiceSound();
             
             setTimeout(() => {
                 if (gameActive) {
@@ -514,7 +601,7 @@
                 frozen: false
             });
             
-            playSound("Zombie Spawn");
+            playZombieSpawnSound();
         }
         
         // Shoot bullet
@@ -547,7 +634,7 @@
                 dy: (dy / length) * 10
             });
             
-            playSound("Gunshot");
+            playShootSound();
         }
         
         // Freeze all enemies
@@ -565,7 +652,7 @@
                 zombie.element.classList.add('frozen');
             });
             
-            playSound("Freeze");
+            playFreezeSound();
             aiVerbalFeedback("Enemies frozen! Shoot them now!");
             
             setTimeout(() => {
@@ -631,10 +718,10 @@
                             thirdPartyHealth = Math.min(100, thirdPartyHealth + 1);
                             updateHealthBar();
                             showLifeGain(thirdParty.offsetLeft + 25, thirdParty.offsetTop);
-                            playSound("Life Gain");
+                            playLifeGainSound();
                         }
                         
-                        playSound("Zombie Hit");
+                        playKillSound();
                         
                         // Check level completion
                         if (kills >= currentLevel * 10) {
@@ -672,7 +759,7 @@
                     gameArea.removeChild(zombie.element);
                     exZombies.splice(i, 1);
                     
-                    playSound("Third Party Hit");
+                    playThirdPartyHitSound();
                     
                     if (thirdPartyHealth <= 0) {
                         gameOver();
@@ -687,7 +774,7 @@
             gameActive = false;
             clearInterval(gameLoop);
             gameOverScreen.style.display = 'flex';
-            playSound("Game Over");
+            playGameOverSound();
             aiVerbalFeedback("Game Over! You can't move on! Your exes have moved on without you!");
         }
         
@@ -696,7 +783,7 @@
             gameActive = false;
             clearInterval(gameLoop);
             levelCompleteScreen.style.display = 'flex';
-            playSound("Level Complete");
+            playLevelUpSound();
             aiVerbalFeedback(`Level ${currentLevel} complete! Third party is safe! Life refilled for the next challenge!`);
         }
         
