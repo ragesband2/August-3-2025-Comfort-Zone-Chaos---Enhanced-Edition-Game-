@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comfort Zone Chaos - Enhanced Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #111;
+            color: white;
+            overflow: hidden;
+            user-select: none;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(to bottom, #1a1a2e, #16213e);
+        }
+        
+        #gameArea {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            border: 2px solid #e94560;
+            background-color: rgba(0, 0, 0, 0.7);
+            overflow: hidden;
+            cursor: crosshair;
+        }
+        
+        #player {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background-color: #3498db;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            box-shadow: 0 0 10px #3498db;
+        }
+        
+        .ex-zombie {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            font-size: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 5;
+        }
+        
+        #thirdParty {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background-color: #f39c12;
+            border-radius: 50%;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 8;
+            box-shadow: 0 0 15px #f39c12;
+        }
+        
+        #healthBarContainer {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 20px;
+            background-color: #333;
+            border: 1px solid #fff;
+            z-index: 15;
+        }
+        
+        #healthBar {
+            height: 100%;
+            width: 100%;
+            background-color: #2ecc71;
+            transition: width 0.3s;
+        }
+        
+        #levelIndicator {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+            z-index: 15;
+        }
+        
+        #gameMessage {
+            position: absolute;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            font-size: 16px;
+            color: #f1c40f;
+            z-index: 15;
+            max-width: 80%;
+        }
+        
+        #gameOverScreen, #levelCompleteScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            display: none;
+        }
+        
+        #gameOverScreen h2, #levelCompleteScreen h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+        
+        #gameOverScreen p, #levelCompleteScreen p {
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+        
+        .button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #e94560;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .button:hover {
+            background-color: #c13651;
+        }
+        
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 25;
+        }
+        
+        #startScreen h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #e94560;
+        }
+        
+        #startScreen p {
+            font-size: 18px;
+            margin-bottom: 30px;
+            max-width: 80%;
+            text-align: center;
+            line-height: 1.5;
+        }
+        
+        .bullet {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background-color: #f1c40f;
+            border-radius: 50%;
+            z-index: 7;
+        }
+        
+        #freezeButton {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            background-color: #9b59b6;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            z-index: 15;
+            display: none;
+        }
+        
+        #freezeButton:hover {
+            background-color: #8e44ad;
+        }
+        
+        #freezePoints {
+            position: absolute;
+            bottom: 60px;
+            right: 20px;
+            font-size: 16px;
+            z-index: 15;
+            display: none;
+        }
+        
+        #killsIndicator {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            font-size: 16px;
+            z-index: 15;
+            display: none;
+        }
+        
+        .frozen {
+            filter: hue-rotate(200deg) brightness(1.5);
+            animation: shake 0.5s infinite;
+        }
+        
+        @keyframes shake {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(-2px, 2px); }
+            50% { transform: translate(0, 0); }
+            75% { transform: translate(2px, -2px); }
+            100% { transform: translate(0, 0); }
+        }
+        
+        .lifeGain {
+            position: absolute;
+            color: #2ecc71;
+            font-size: 20px;
+            font-weight: bold;
+            z-index: 20;
+            animation: floatUp 1s forwards;
+        }
+        
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="gameArea">
+            <div id="player"></div>
+            <div id="thirdParty"></div>
+            <div id="healthBarContainer">
+                <div id="healthBar"></div>
+            </div>
+            <div id="levelIndicator">Level: 1</div>
+            <div id="gameMessage">Protect the third party at all costs!</div>
+            
+            <div id="freezePoints">Freeze Points: 0</div>
+            <div id="killsIndicator">Kills: 0</div>
+            <button id="freezeButton" class="button">FREEZE (0)</button>
+            
+            <div id="startScreen">
+                <h1>Comfort Zone Chaos</h1>
+                <p>You're in the center. Shoot your exes (emojis) coming from all directions! Protect the third party at all costs. Each kill restores 1 life to the third party. Collect freeze points to freeze all enemies!</p>
+                <button id="startButton" class="button">Start Game</button>
+            </div>
+            
+            <div id="gameOverScreen">
+                <h2>Game Over</h2>
+                <p>You failed to protect the third party! You can't move on!</p>
+                <button id="restartButton" class="button">Try Again</button>
+            </div>
+            
+            <div id="levelCompleteScreen">
+                <h2>Level Complete!</h2>
+                <p>You've protected the third party! Life refilled for the next level!</p>
+                <button id="nextLevelButton" class="button">Next Level</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        let gameArea = document.getElementById('gameArea');
+        let player = document.getElementById('player');
+        let thirdParty = document.getElementById('thirdParty');
+        let healthBar = document.getElementById('healthBar');
+        let levelIndicator = document.getElementById('levelIndicator');
+        let gameMessage = document.getElementById('gameMessage');
+        let startScreen = document.getElementById('startScreen');
+        let gameOverScreen = document.getElementById('gameOverScreen');
+        let levelCompleteScreen = document.getElementById('levelCompleteScreen');
+        let startButton = document.getElementById('startButton');
+        let restartButton = document.getElementById('restartButton');
+        let nextLevelButton = document.getElementById('nextLevelButton');
+        let freezeButton = document.getElementById('freezeButton');
+        let freezePointsDisplay = document.getElementById('freezePoints');
+        let killsIndicator = document.getElementById('killsIndicator');
+        
+        let currentLevel = 1;
+        let thirdPartyHealth = 100;
+        let exZombies = [];
+        let bullets = [];
+        let gameActive = false;
+        let zombieSpawnRate = 1000; // milliseconds
+        let zombieSpeed = 1;
+        let lastSpawnTime = 0;
+        let gameLoop;
+        let freezePoints = 0;
+        let kills = 0;
+        let enemiesFrozen = false;
+        let freezeDuration = 0;
+        
+        // Emoji enemies for different levels
+        const enemyEmojis = [
+            '💔', '😈', '👿', '💀', '👻', '🤡', '🔥', '💣', '🧨', '🚫', 
+            '⚡', '💩', '🤢', '🤮', '🤧', '🥵', '🥶', '😱', '👹', '👺',
+            '💥', '🌪️', '🌋', '🌊', '🔫', '🗡️', '⚔️', '💣', '🧨', '🚬',
+            '🍷', '🍸', '🍹', '🍺', '🍻', '🥂', '🥃', '🍾', '🧊', '🍵',
+            '🥤', '🧃', '🥥', '🍼', '🍶', '🍾', '🍷', '🍸', '🍹', '🍺',
+            '🍻', '🥂', '🥃', '🍾', '🧊', '🍵', '🥤', '🧃', '🥥', '🍼',
+            '🍶', '🍾', '🍷', '🍸', '🍹', '🍺', '🍻', '🥂', '🥃', '🍾',
+            '🧊', '🍵', '🥤', '🧃', '🥥', '🍼', '🍶', '🍾', '🍷', '🍸',
+            '🍹', '🍺', '🍻', '🥂', '🥃', '🍾', '🧊', '🍵', '🥤', '🧃'
+        ];
+        
+        // Sound effects (simulated with console.log and visual feedback)
+        function playSound(soundName) {
+            console.log(`Playing sound: ${soundName}`);
+            
+            // Visual feedback for sounds
+            let soundFeedback = document.createElement('div');
+            soundFeedback.style.position = 'absolute';
+            soundFeedback.style.bottom = '10px';
+            soundFeedback.style.left = '10px';
+            soundFeedback.style.color = '#f1c40f';
+            soundFeedback.style.fontSize = '14px';
+            soundFeedback.style.zIndex = '20';
+            soundFeedback.textContent = `♪ ${soundName}`;
+            gameArea.appendChild(soundFeedback);
+            
+            setTimeout(() => {
+                gameArea.removeChild(soundFeedback);
+            }, 1000);
+        }
+        
+        // AI verbal feedback
+        function aiVerbalFeedback(message) {
+            gameMessage.textContent = message;
+            playSound("AI Voice");
+            
+            setTimeout(() => {
+                if (gameActive) {
+                    gameMessage.textContent = "Protect the third party at all costs!";
+                }
+            }, 3000);
+        }
+        
+        // Initialize game
+        function initGame() {
+            currentLevel = 1;
+            thirdPartyHealth = 100;
+            exZombies = [];
+            bullets = [];
+            zombieSpawnRate = 1000;
+            zombieSpeed = 1;
+            freezePoints = 0;
+            kills = 0;
+            enemiesFrozen = false;
+            freezeDuration = 0;
+            updateHealthBar();
+            updateLevelIndicator();
+            updateFreezePoints();
+            updateKills();
+            
+            // Clear any existing zombies and bullets
+            document.querySelectorAll('.ex-zombie').forEach(zombie => zombie.remove());
+            document.querySelectorAll('.bullet').forEach(bullet => bullet.remove());
+            document.querySelectorAll('.lifeGain').forEach(life => life.remove());
+            
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            levelCompleteScreen.style.display = 'none';
+            freezePointsDisplay.style.display = 'block';
+            killsIndicator.style.display = 'block';
+            freezeButton.style.display = 'block';
+            gameActive = true;
+            
+            aiVerbalFeedback("Welcome to Comfort Zone Chaos! Protect the third party!");
+            
+            // Start game loop
+            gameLoop = setInterval(updateGame, 16); // ~60fps
+        }
+        
+        // Update health bar
+        function updateHealthBar() {
+            healthBar.style.width = `${thirdPartyHealth}%`;
+            
+            if (thirdPartyHealth <= 30) {
+                healthBar.style.backgroundColor = '#e74c3c';
+            } else if (thirdPartyHealth <= 60) {
+                healthBar.style.backgroundColor = '#f39c12';
+            } else {
+                healthBar.style.backgroundColor = '#2ecc71';
+            }
+        }
+        
+        // Update level indicator
+        function updateLevelIndicator() {
+            levelIndicator.textContent = `Level: ${currentLevel}`;
+        }
+        
+        // Update freeze points
+        function updateFreezePoints() {
+            freezePointsDisplay.textContent = `Freeze Points: ${freezePoints}`;
+            freezeButton.textContent = `FREEZE (${freezePoints})`;
+            freezeButton.disabled = freezePoints < 5;
+        }
+        
+        // Update kills
+        function updateKills() {
+            killsIndicator.textContent = `Kills: ${kills}`;
+        }
+        
+        // Show life gain animation
+        function showLifeGain(x, y) {
+            const lifeGain = document.createElement('div');
+            lifeGain.className = 'lifeGain';
+            lifeGain.textContent = '+1 LIFE';
+            lifeGain.style.left = `${x}px`;
+            lifeGain.style.top = `${y}px`;
+            gameArea.appendChild(lifeGain);
+            
+            setTimeout(() => {
+                gameArea.removeChild(lifeGain);
+            }, 1000);
+        }
+        
+        // Spawn ex-zombie
+        function spawnExZombie() {
+            const now = Date.now();
+            if (now - lastSpawnTime < zombieSpawnRate) return;
+            
+            lastSpawnTime = now;
+            
+            const zombie = document.createElement('div');
+            zombie.className = 'ex-zombie';
+            
+            // Get emoji for this level
+            const emojiIndex = (currentLevel - 1) % enemyEmojis.length;
+            zombie.textContent = enemyEmojis[emojiIndex];
+            
+            // Random spawn position at the edges
+            const side = Math.floor(Math.random() * 4); // 0: top, 1: right, 2: bottom, 3: left
+            let x, y, dx, dy;
+            
+            switch(side) {
+                case 0: // top
+                    x = Math.random() * gameArea.offsetWidth;
+                    y = -30;
+                    dx = (thirdParty.offsetLeft + 25 - x) / 100;
+                    dy = (thirdParty.offsetTop + 25 - y) / 100;
+                    break;
+                case 1: // right
+                    x = gameArea.offsetWidth + 30;
+                    y = Math.random() * gameArea.offsetHeight;
+                    dx = (thirdParty.offsetLeft + 25 - x) / 100;
+                    dy = (thirdParty.offsetTop + 25 - y) / 100;
+                    break;
+                case 2: // bottom
+                    x = Math.random() * gameArea.offsetWidth;
+                    y = gameArea.offsetHeight + 30;
+                    dx = (thirdParty.offsetLeft + 25 - x) / 100;
+                    dy = (thirdParty.offsetTop + 25 - y) / 100;
+                    break;
+                case 3: // left
+                    x = -30;
+                    y = Math.random() * gameArea.offsetHeight;
+                    dx = (thirdParty.offsetLeft + 25 - x) / 100;
+                    dy = (thirdParty.offsetTop + 25 - y) / 100;
+                    break;
+            }
+            
+            // Normalize direction vector
+            const length = Math.sqrt(dx * dx + dy * dy);
+            dx = (dx / length) * zombieSpeed;
+            dy = (dy / length) * zombieSpeed;
+            
+            zombie.style.left = `${x}px`;
+            zombie.style.top = `${y}px`;
+            
+            gameArea.appendChild(zombie);
+            
+            exZombies.push({
+                element: zombie,
+                x: x,
+                y: y,
+                dx: dx,
+                dy: dy,
+                frozen: false
+            });
+            
+            playSound("Zombie Spawn");
+        }
+        
+        // Shoot bullet
+        function shootBullet(targetX, targetY) {
+            if (!gameActive) return;
+            
+            const playerRect = player.getBoundingClientRect();
+            const gameAreaRect = gameArea.getBoundingClientRect();
+            
+            const startX = playerRect.left - gameAreaRect.left + playerRect.width / 2;
+            const startY = playerRect.top - gameAreaRect.top + playerRect.height / 2;
+            
+            const bullet = document.createElement('div');
+            bullet.className = 'bullet';
+            bullet.style.left = `${startX}px`;
+            bullet.style.top = `${startY}px`;
+            
+            gameArea.appendChild(bullet);
+            
+            // Calculate direction
+            const dx = targetX - startX;
+            const dy = targetY - startY;
+            const length = Math.sqrt(dx * dx + dy * dy);
+            
+            bullets.push({
+                element: bullet,
+                x: startX,
+                y: startY,
+                dx: (dx / length) * 10,
+                dy: (dy / length) * 10
+            });
+            
+            playSound("Gunshot");
+        }
+        
+        // Freeze all enemies
+        function freezeEnemies() {
+            if (freezePoints < 5 || enemiesFrozen) return;
+            
+            freezePoints -= 5;
+            updateFreezePoints();
+            enemiesFrozen = true;
+            freezeDuration = 3000; // 3 seconds
+            
+            // Add frozen class to all zombies
+            exZombies.forEach(zombie => {
+                zombie.frozen = true;
+                zombie.element.classList.add('frozen');
+            });
+            
+            playSound("Freeze");
+            aiVerbalFeedback("Enemies frozen! Shoot them now!");
+            
+            setTimeout(() => {
+                enemiesFrozen = false;
+                exZombies.forEach(zombie => {
+                    if (zombie.frozen) {
+                        zombie.frozen = false;
+                        zombie.element.classList.remove('frozen');
+                    }
+                });
+            }, freezeDuration);
+        }
+        
+        // Update game state
+        function updateGame() {
+            if (!gameActive) return;
+            
+            // Spawn zombies
+            spawnExZombie();
+            
+            // Update bullets
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const bullet = bullets[i];
+                bullet.x += bullet.dx;
+                bullet.y += bullet.dy;
+                bullet.element.style.left = `${bullet.x}px`;
+                bullet.element.style.top = `${bullet.y}px`;
+                
+                // Remove bullets that go off-screen
+                if (bullet.x < 0 || bullet.x > gameArea.offsetWidth || 
+                    bullet.y < 0 || bullet.y > gameArea.offsetHeight) {
+                    gameArea.removeChild(bullet.element);
+                    bullets.splice(i, 1);
+                    continue;
+                }
+                
+                // Check collision with zombies
+                for (let j = exZombies.length - 1; j >= 0; j--) {
+                    const zombie = exZombies[j];
+                    const dx = bullet.x - (zombie.x + 15);
+                    const dy = bullet.y - (zombie.y + 15);
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < 20) { // Collision detected
+                        // Remove bullet
+                        gameArea.removeChild(bullet.element);
+                        bullets.splice(i, 1);
+                        
+                        // Remove zombie
+                        gameArea.removeChild(zombie.element);
+                        exZombies.splice(j, 1);
+                        
+                        // Increase kills
+                        kills++;
+                        updateKills();
+                        
+                        // Gain freeze points
+                        freezePoints++;
+                        updateFreezePoints();
+                        
+                        // Restore life to third party (if not at max)
+                        if (thirdPartyHealth < 100) {
+                            thirdPartyHealth = Math.min(100, thirdPartyHealth + 1);
+                            updateHealthBar();
+                            showLifeGain(thirdParty.offsetLeft + 25, thirdParty.offsetTop);
+                            playSound("Life Gain");
+                        }
+                        
+                        playSound("Zombie Hit");
+                        
+                        // Check level completion
+                        if (kills >= currentLevel * 10) {
+                            levelComplete();
+                            return;
+                        }
+                        break;
+                    }
+                }
+            }
+            
+            // Update zombies
+            for (let i = exZombies.length - 1; i >= 0; i--) {
+                const zombie = exZombies[i];
+                
+                // Skip movement if frozen
+                if (!zombie.frozen) {
+                    zombie.x += zombie.dx;
+                    zombie.y += zombie.dy;
+                    zombie.element.style.left = `${zombie.x}px`;
+                    zombie.element.style.top = `${zombie.y}px`;
+                }
+                
+                // Check collision with third party
+                const dx = zombie.x - thirdParty.offsetLeft;
+                const dy = zombie.y - thirdParty.offsetTop;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < 40) { // Collision with third party
+                    // Damage third party
+                    thirdPartyHealth -= 10;
+                    updateHealthBar();
+                    
+                    // Remove zombie
+                    gameArea.removeChild(zombie.element);
+                    exZombies.splice(i, 1);
+                    
+                    playSound("Third Party Hit");
+                    
+                    if (thirdPartyHealth <= 0) {
+                        gameOver();
+                        return;
+                    }
+                }
+            }
+        }
+        
+        // Game over
+        function gameOver() {
+            gameActive = false;
+            clearInterval(gameLoop);
+            gameOverScreen.style.display = 'flex';
+            playSound("Game Over");
+            aiVerbalFeedback("Game Over! You can't move on! Your exes have moved on without you!");
+        }
+        
+        // Level complete
+        function levelComplete() {
+            gameActive = false;
+            clearInterval(gameLoop);
+            levelCompleteScreen.style.display = 'flex';
+            playSound("Level Complete");
+            aiVerbalFeedback(`Level ${currentLevel} complete! Third party is safe! Life refilled for the next challenge!`);
+        }
+        
+        // Next level
+        function nextLevel() {
+            currentLevel++;
+            thirdPartyHealth = 100;
+            kills = 0;
+            zombieSpawnRate = Math.max(200, 1000 - (currentLevel * 50));
+            zombieSpeed = 1 + (currentLevel * 0.2);
+            
+            updateHealthBar();
+            updateLevelIndicator();
+            updateKills();
+            
+            // Clear existing zombies and bullets
+            document.querySelectorAll('.ex-zombie').forEach(zombie => zombie.remove());
+            document.querySelectorAll('.bullet').forEach(bullet => bullet.remove());
+            document.querySelectorAll('.lifeGain').forEach(life => life.remove());
+            exZombies = [];
+            bullets = [];
+            
+            levelCompleteScreen.style.display = 'none';
+            gameActive = true;
+            
+            aiVerbalFeedback(`Level ${currentLevel}! Your exes are getting more desperate!`);
+            
+            // Restart game loop
+            gameLoop = setInterval(updateGame, 16);
+        }
+        
+        // Event listeners
+        startButton.addEventListener('click', initGame);
+        restartButton.addEventListener('click', initGame);
+        nextLevelButton.addEventListener('click', nextLevel);
+        freezeButton.addEventListener('click', freezeEnemies);
+        
+        gameArea.addEventListener('click', (e) => {
+            if (!gameActive) return;
+            
+            const rect = gameArea.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            shootBullet(x, y);
+        });
+        
+        // Prevent right-click context menu
+        gameArea.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>
